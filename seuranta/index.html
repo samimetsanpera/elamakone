@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elämäkone · seuranta</title><meta name="robots" content="noindex">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f1ea;color:#1d2a26;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#13302a;color:#f6f1e7;padding:14px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0 auto 0 0}header select,header label{font-size:14px}header select{padding:6px 8px;border-radius:8px;border:0}
+header button{background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+main{max-width:1240px;margin:0 auto;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.06)}.kpi b{display:block;font-size:26px;color:#13302a}.kpi span{font-size:13px;color:#5b6a65}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.06);min-width:0}
+.card h2{font-size:15px;margin:0 0 4px}.card .h{font-size:12.5px;color:#5b6a65;margin:0 0 10px}
+.wide{grid-column:1/-1}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}
+.bar .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .b{height:10px;background:#e9e4da;border-radius:5px;overflow:hidden}.bar .b i{display:block;height:100%;background:#2f6b5c;border-radius:5px}.bar .n{text-align:right;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee;vertical-align:top}th{font-size:12px;color:#5b6a65;font-weight:600}
+tr.u{cursor:pointer}tr.u:hover{background:#f6f3ec}tr.sel{background:#eaf2ee}
+.days{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:6px}.days div{flex:1;background:#2f6b5c;border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.days div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#13302a;color:#fff;font-size:12px;padding:3px 6px;border-radius:6px;white-space:nowrap}
+.dl{display:flex;justify-content:space-between;font-size:11.5px;color:#5b6a65;margin-top:4px}
+.tl{font-size:13.5px}.tl .s{margin:12px 0 4px;font-weight:700;color:#13302a}.tl .e{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:2px 0}.tl .e time{color:#5b6a65;font-variant-numeric:tabular-nums}
+.story{background:#f6f3ec;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
+.muted{color:#5b6a65}.err{color:#ffb4a2;font-weight:600}
+.login{max-width:420px;margin:12vh auto;background:#13302a;color:#f6f1e7;border-radius:20px;padding:26px 22px}
+.login h1{margin:0 0 8px;font-size:22px}.login p{color:#e8e1d3}.login input{width:100%;font-size:18px;padding:12px;border-radius:10px;border:2px solid rgba(255,255,255,.25);background:#0f2621;color:#fff;margin-top:6px}
+.login button{width:100%;margin-top:12px;font-size:16px;font-weight:700;padding:12px;border-radius:10px;border:0;background:#f08a6f;color:#13302a;cursor:pointer}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="login" class="login" hidden>
+ <h1>Elämäkone · seuranta</h1>
+ <p>Ylläpidon tilastonäkymä. Kirjaudu sähköpostiin tulevalla koodilla. Pääsy on vain ylläpitäjillä.</p>
+ <div id="lEmail"><input id="email" type="email" placeholder="sähköposti" autocomplete="email"><button id="bSend">Lähetä koodi</button></div>
+ <div id="lCode" hidden><p>Koodi lähetettiin osoitteeseen <b id="to"></b>. Tarkista tarvittaessa roskapostikansio.</p><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="koodi"><button id="bVerify">Kirjaudu</button></div>
+ <p class="err" id="lErr"></p>
+</div>
+<div id="app" hidden>
+<header><h1>Elämäkone · seuranta</h1>
+ <label>Aika <select id="fDays"><option value="1">24 h</option><option value="7">7 pv</option><option value="30" selected>30 pv</option><option value="90">90 pv</option></select></label>
+ <label>Versio <select id="fVer"><option value="">kaikki</option></select></label>
+ <label><input type="checkbox" id="fAdm"> piilota ylläpitäjät</label>
+ <button id="bRefresh">Päivitä</button><button id="bOut">Kirjaudu ulos</button></header>
+<main>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid">
+  <div class="card wide"><h2>Istunnot ajan mukaan</h2><p class="h">Istunto = yksi selainvälilehden käyttökerta kirjautuneena.</p><div class="days" id="days"></div><div class="dl" id="daysL"></div></div>
+  <div class="card wide"><h2>Käyttäjät</h2><p class="h">Klikkaa riviä, niin näet miten käyttäjä on toiminut: yhteenveto ja tapahtumat aikajärjestyksessä.</p><div style="overflow:auto"><table id="users"></table></div><div id="who"></div></div>
+  <div class="card"><h2>Käyttöpolku</h2><p class="h">Montako käyttäjää eteni kuhunkin vaiheeseen.</p><div id="funnel"></div></div>
+  <div class="card"><h2>Esitys: kuinka pitkälle katsottiin</h2><p class="h">Käyttäjiä, jotka näkivät dian.</p><div id="slides"></div></div>
+  <div class="card"><h2>Polut ja sivut</h2><p class="h">Osoite, jossa käyttäjä toimi (käyttäjiä).</p><div id="paths"></div></div>
+  <div class="card"><h2>Näkymät</h2><p class="h">Avatut välilehdet ja näkymät (avauksia).</p><div id="views"></div></div>
+  <div class="card"><h2>Avatut alueet</h2><p class="h">Avauksia ja keskimääräinen osuvuus käyttäjän profiiliin.</p><div id="areas"></div></div>
+  <div class="card"><h2>Paras suositus profiilin jälkeen</h2><p class="h">Mikä alue nousi ykköseksi, kun profiili valmistui.</p><div id="top1"></div></div>
+  <div class="card"><h2>Profiilivalinnat</h2><p class="h">Valmiiden profiilien valinnat.</p><div id="prof"></div></div>
+  <div class="card"><h2>Avatut kohteet</h2><div id="listings"></div></div>
+  <div class="card"><h2>Klikatuimmat napit</h2><div id="clicks"></div></div>
+  <div class="card"><h2>Ulkoiset linkit</h2><div id="links"></div></div>
+  <div class="card"><h2>Laitteet</h2><p class="h">Käyttäjiä laitetyypeittäin.</p><div id="dev"></div></div>
+  <div class="card"><h2>Selaimet ja näytöt</h2><div id="br"></div></div>
+  <div class="card"><h2>Versiot ja palvelut</h2><p class="h">Käyttäjiä.</p><div id="vers"></div></div>
+  <div class="card"><h2>Linkin tunnisteet (?k=)</h2><div id="ktag"></div></div>
+  <div class="card"><h2>Tapahtumatyypit</h2><div id="types"></div></div>
+  <div class="card wide"><h2>Virheet</h2><p class="h">JavaScript-virheet, epäonnistuneet lataukset ja konsolin virheet.</p><div style="overflow:auto"><table id="errs"></table></div></div>
+ </div>
+ <p class="muted" style="margin-top:18px">Tiedot: Supabase (EU). Näkymä hakee tapahtumat valitulta ajalta ja laskee tilastot selaimessa.</p>
+</main></div>
+<script>
+const SB='https://fdacjymzibrprqmcibar.supabase.co',KEY='sb_publishable_LYGDTejqnB6FWik7AQuXPA_NST9wr7a';let ADM=[];
+const $=id=>document.getElementById(id),H={apikey:KEY,'Content-Type':'application/json'};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const getS=()=>{try{return JSON.parse(localStorage.getItem('ek_auth')||'null')}catch(e){return null}},setS=s=>localStorage.setItem('ek_auth',JSON.stringify(s));
+async function tok(){let s=getS();if(!s)return null;if(s.expires_at*1000>Date.now()+60000)return s.access_token;
+ const r=await fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:H,body:JSON.stringify({refresh_token:s.refresh_token})});if(!r.ok)return null;s=await r.json();setS(s);return s.access_token}
+async function rpc(fn,args){const t=await tok();const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:Object.assign({Authorization:'Bearer '+t},H),body:JSON.stringify(args||{})});if(!r.ok)throw new Error((await r.json().catch(()=>({}))).message||'Haku epäonnistui');return r.json()}
+let email='';
+$('bSend').onclick=async()=>{email=$('email').value.trim().toLowerCase();$('lErr').textContent='';const r=await fetch(SB+'/auth/v1/otp',{method:'POST',headers:H,body:JSON.stringify({email,create_user:false})});if(!r.ok){$('lErr').textContent='Koodin lähetys epäonnistui. Osoitteella pitää olla jo Elämäkone-tunnus.';return}$('to').textContent=email;$('lEmail').hidden=true;$('lCode').hidden=false};
+$('bVerify').onclick=async()=>{const r=await fetch(SB+'/auth/v1/verify',{method:'POST',headers:H,body:JSON.stringify({type:'email',email,token:$('code').value.replace(/\D/g,'')})});if(!r.ok){$('lErr').textContent='Koodi on väärä tai vanhentunut.';return}setS(await r.json());start()};
+$('bOut').onclick=()=>{localStorage.removeItem('ek_auth');location.reload()};
+['fDays','fVer','fAdm'].forEach(i=>$(i).onchange=()=>i==='fDays'?load():render());$('bRefresh').onclick=load;
+let EV=[],ER=[],US=[];
+async function start(){if(!await tok()){$('login').hidden=false;$('app').hidden=true;return}
+ try{if(!(await rpc('on_admin'))){$('login').hidden=false;$('lErr').textContent='Tällä tunnuksella ei ole pääsyä seurantaan.';$('lEmail').hidden=false;$('lCode').hidden=true;return}ADM=await rpc('admin_lista')}catch(e){$('login').hidden=false;$('lErr').textContent=e.message;return}
+ $('login').hidden=true;$('app').hidden=false;load()}
+async function load(){const alku=new Date(Date.now()-$('fDays').value*864e5).toISOString();
+ [EV,ER,US]=await Promise.all([rpc('admin_tapahtumat',{alku}),rpc('admin_virheet',{alku}),rpc('admin_kayttajat')]);
+ const vs=[...new Set(EV.map(e=>(e.tiedot||{}).versio).filter(Boolean))].sort(),cur=$('fVer').value;
+ $('fVer').innerHTML='<option value="">kaikki</option>'+vs.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');render()}
+const cnt=(arr,f)=>{const m=new Map();arr.forEach(x=>{const k=f(x);if(k==null||k==='')return;(Array.isArray(k)?k:[k]).forEach(k=>{if(k!=null&&k!=='')m.set(k,(m.get(k)||0)+1)})});return [...m].sort((a,b)=>b[1]-a[1])};
+const uniq=(arr,f,g)=>{const m=new Map();arr.forEach(x=>{const k=f(x);if(k==null||k==='')return;if(!m.has(k))m.set(k,new Set());m.get(k).add(g(x))});return [...m].map(([k,s])=>[k,s.size]).sort((a,b)=>b[1]-a[1])};
+function bars(id,rows,max,lab){const mx=max||Math.max(1,...rows.map(r=>r[1]));$(id).innerHTML=rows.length?rows.slice(0,15).map(([k,n,x])=>`<div class="bar"><span class="t" title="${esc(k)}">${esc(lab?lab(k):k)}${x?` <span class="muted">${esc(x)}</span>`:''}</span><span class="b"><i style="width:${Math.round(100*n/mx)}%"></i></span><span class="n">${n}</span></div>`).join(''):'<p class="muted">Ei tietoja vielä.</p>'}
+const fmtT=d=>new Date(d).toLocaleString('fi-FI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+function sessions(ev){const m=new Map();ev.forEach(e=>{const k=e.istunto||e.email;if(!m.has(k))m.set(k,[]);m.get(k).push(e)});return [...m].map(([k,a])=>{const t0=new Date(a[0].created_at),t1=new Date(a[a.length-1].created_at);const act=Math.max(0,...a.filter(e=>e.tapahtuma==='aktiivinen').map(e=>(e.tiedot||{}).sekunnit||0));return{k,email:a[0].email,ev:a,t0,t1,min:Math.max((t1-t0)/6e4,act/60)}})}
+const NAME=e=>{const t=e.tiedot||{};switch(e.tapahtuma){case'avaus':return `Avasi ${t.palvelu==='businesskone'?'BusinessKoneen':'Elämäkoneen'} (${t.versio||''}, ${t.laite||''})`;case'klikkaus':return `Klikkasi: ${t.teksti||t.id||''}`;case'alue-avattu':return `Avasi alueen ${t.alue}${t.osuvuus!=null?' ('+t.osuvuus+' %)':''}`;case'kohde-avattu':return `Avasi kohteen ${t.id||''}${t.hinta?' · '+t.hinta.toLocaleString('fi-FI')+' €':''}`;case'profiili-valmis':return `Teki profiilin, paras osuma: ${(t.suositukset&&t.suositukset[0])?t.suositukset[0].alue+' '+t.suositukset[0].pct+' %':'–'}`;case'nakyma':case'bk-nakyma':return `Näkymä: ${t.kohde||t.hash||''}`;case'piilotettu':return 'Sivu taustalle';case'siirtyi-asuntoportaaliin':return `Siirtyi asuntoportaaliin: ${t.teksti||t.linkki||''}`;case'ulkoinen-linkki':return `Avasi linkin: ${t.teksti||t.linkki||''}`;case'tallennus':return `Tallensi: ${t.teksti||''}`;default:return t.otsikko||e.tapahtuma}};
+function story(ss){const ev=ss.flatMap(s=>s.ev),has=t=>ev.some(e=>e.tapahtuma===t),n=t=>ev.filter(e=>e.tapahtuma===t).length;const out=[];
+ out.push(`${ss.length} istunto${ss.length>1?'a':''}, yhteensä noin ${Math.round(ss.reduce((a,s)=>a+s.min,0))} min.`);
+ const dev=[...new Set(ev.filter(e=>e.tapahtuma==='avaus').map(e=>(e.tiedot||{}).laite).filter(Boolean))];if(dev.length)out.push('Laite: '+dev.join(', ')+'.');
+ const sl=ev.filter(e=>/^esitys-dia-/.test(e.tapahtuma)).map(e=>+e.tapahtuma.split('-')[2]);if(sl.length)out.push(`Katsoi esitystä ${has('esitys-loppuun')?'loppuun asti':'diaan '+Math.max(...sl)+' asti'}.`);
+ if(has('profiili-valmis')){const p=ev.filter(e=>e.tapahtuma==='profiili-valmis').pop().tiedot||{};const pr=p.profiili||{};out.push(`Teki profiilin${pr.household?' ('+pr.household+(pr.life&&pr.life.length?', '+pr.life.join(', '):'')+')':''}; paras osuma ${(p.suositukset&&p.suositukset[0])?p.suositukset[0].alue:'–'}.`)}else if(ev.some(e=>(e.tiedot||{}).id==='startP'))out.push('Aloitti profiilin mutta ei viimeistellyt sitä.');
+ const ar=cnt(ev.filter(e=>e.tapahtuma==='alue-avattu'),e=>(e.tiedot||{}).alue);if(ar.length)out.push('Avasi alueet: '+ar.map(a=>a[0]).join(', ')+'.');
+ if(n('kohde-avattu'))out.push(`Avasi ${n('kohde-avattu')} asuntokohdetta${has('siirtyi-asuntoportaaliin')?' ja siirtyi asuntoportaaliin':''}.`);
+ if(ev.some(e=>(e.tiedot||{}).palvelu==='businesskone'))out.push('Kävi BusinessKoneessa.');if(has('muuttoneuvonta'))out.push('Lähetti profiilin muuttoneuvontaan.');
+ return out.join(' ')}
+function render(){const ver=$('fVer').value,hide=$('fAdm').checked,isA=e=>ADM.includes(e);
+ const ev=EV.filter(e=>(!ver||(e.tiedot||{}).versio===ver)&&!(hide&&isA(e.email))),er=ER.filter(e=>(!ver||e.versio===ver)&&!(hide&&isA(e.email)));
+ const ss=sessions(ev),users=[...new Set(ev.map(e=>e.email).filter(Boolean))];
+ const avgMin=ss.length?ss.reduce((a,s)=>a+s.min,0)/ss.length:0,since=new Date(Date.now()-$('fDays').value*864e5);
+ const uNew=US.filter(u=>new Date(u.luotu)>=since&&!(hide&&isA(u.email))).length;
+ $('kpis').innerHTML=[[users.length,'käyttäjää'],[uNew,'uutta tunnusta'],[US.length,'tunnusta yhteensä'],[ss.length,'istuntoa'],[avgMin.toFixed(1).replace('.',',')+' min','istunnon keskikesto'],[ev.length,'tapahtumaa'],[er.length,'virhettä']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+ const nd=+$('fDays').value<=1?24:+$('fDays').value,hourly=nd===24,bins=new Array(nd).fill(0),now=Date.now();
+ ss.forEach(s=>{const i=hourly?Math.floor((now-s.t0)/36e5):Math.floor((now-s.t0)/864e5);if(i>=0&&i<nd)bins[nd-1-i]++});const mx=Math.max(1,...bins);
+ $('days').innerHTML=bins.map((v,i)=>{const d=new Date(now-(nd-1-i)*(hourly?36e5:864e5));return `<div style="height:${Math.round(100*v/mx)}%" data-t="${hourly?d.getHours()+':00':d.getDate()+'.'+(d.getMonth()+1)+'.'}: ${v}"></div>`}).join('');
+ $('daysL').innerHTML=`<span>${hourly?'24 h sitten':nd+' pv sitten'}</span><span>nyt</span>`;
+ const byU=users.map(u=>{const s=ss.filter(x=>x.email===u),e=ev.filter(x=>x.email===u);return{u,s,e,first:Math.min(...s.map(x=>+x.t0)),last:Math.max(...s.map(x=>+x.t1)),min:s.reduce((a,x)=>a+x.min,0),dev:[...new Set(e.filter(x=>x.tapahtuma==='avaus').map(x=>(x.tiedot||{}).laite).filter(Boolean))].join(', '),ver:[...new Set(e.map(x=>(x.tiedot||{}).versio).filter(Boolean))].join(', ')}}).sort((a,b)=>b.last-a.last);
+ $('users').innerHTML='<tr><th>Käyttäjä</th><th>Ensimmäinen</th><th>Viimeisin</th><th>Istuntoja</th><th>Aika</th><th>Tapahtumia</th><th>Laite</th><th>Versio</th></tr>'+(byU.length?byU.map(x=>`<tr class="u" data-u="${esc(x.u)}"><td>${esc(x.u)}${isA(x.u)?' <span class="muted">(ylläpito)</span>':''}</td><td>${fmtT(x.first)}</td><td>${fmtT(x.last)}</td><td>${x.s.length}</td><td>${Math.round(x.min)} min</td><td>${x.e.length}</td><td>${esc(x.dev)}</td><td>${esc(x.ver)}</td></tr>`).join(''):'<tr><td colspan="8" class="muted">Ei käyttäjiä valitulla ajalla.</td></tr>');
+ $('who').innerHTML='';
+ document.querySelectorAll('tr.u').forEach(tr=>tr.onclick=()=>{document.querySelectorAll('tr.u').forEach(x=>x.classList.toggle('sel',x===tr));const u=tr.dataset.u,us=ss.filter(s=>s.email===u).sort((a,b)=>b.t0-a.t0);
+  $('who').innerHTML=`<div class="story"><b>${esc(u)}</b><br>${esc(story(us))}</div><div class="tl">`+us.map(s=>`<div class="s">${fmtT(s.t0)} · ${Math.round(s.min)} min · ${s.ev.length} tapahtumaa</div>`+s.ev.filter(e=>e.tapahtuma!=='aktiivinen').map(e=>`<div class="e"><time>${new Date(e.created_at).toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit'})}</time><span>${esc(NAME(e))}</span></div>`).join('')).join('')+'</div>'});
+ const UH=(t,f)=>new Set(ev.filter(e=>f?f(e):e.tapahtuma===t).map(e=>e.email)).size;
+ bars('funnel',[['Avasi palvelun',UH('avaus')],['Avasi esityksen',UH('esitys-avattu')],['Aloitti profiilin',UH(0,e=>(e.tiedot||{}).id==='startP')],['Teki profiilin',UH('profiili-valmis')],['Avasi alueen',UH('alue-avattu')],['Avasi kohteen',UH('kohde-avattu')],['Siirtyi asuntoportaaliin',UH('siirtyi-asuntoportaaliin')],['Kävi BusinessKoneessa',UH(0,e=>(e.tiedot||{}).palvelu==='businesskone')],['Muuttoneuvonta',UH('muuttoneuvonta')]].filter(r=>r[1]||r[0]==='Avasi palvelun'),Math.max(1,users.length));
+ bars('slides',uniq(ev.filter(e=>/^esitys-dia-/.test(e.tapahtuma)),e=>e.tapahtuma,e=>e.email).sort((a,b)=>+a[0].split('-')[2]-+b[0].split('-')[2]),Math.max(1,UH('esitys-avattu')),k=>'Dia '+k.split('-')[2]+': '+k.split('-').slice(3).join('-'));
+ bars('paths',uniq(ev,e=>e.sivu,e=>e.email));
+ bars('views',cnt(ev.filter(e=>/nakyma$/.test(e.tapahtuma)),e=>((e.tiedot||{}).palvelu==='businesskone'?'BK: ':'')+((e.tiedot||{}).kohde||(e.tiedot||{}).hash||'')));
+ const ao=ev.filter(e=>e.tapahtuma==='alue-avattu');bars('areas',cnt(ao,e=>(e.tiedot||{}).alue).map(([k,n])=>{const p=ao.filter(e=>(e.tiedot||{}).alue===k&&(e.tiedot||{}).osuvuus!=null).map(e=>e.tiedot.osuvuus);return [k,n,p.length?'ø '+Math.round(p.reduce((a,b)=>a+b,0)/p.length)+' %':'']}));
+ const pv=ev.filter(e=>e.tapahtuma==='profiili-valmis');bars('top1',cnt(pv,e=>(((e.tiedot||{}).suositukset||[])[0]||{}).alue));
+ const P=pv.map(e=>((e.tiedot||{}).profiili)||{}),LB={household:'Talous',work:'Työ',tenure:'Asuminen',timing:'Muuttoaika',life:'Tärkeää',types:'Asuntotyyppi',hobbies:'Harrastus',must:'Pakko olla',kids:'Lapset'};const pc=[];Object.keys(LB).forEach(k=>cnt(P,p=>p[k]).forEach(([v,n])=>pc.push([LB[k]+': '+v,n])));bars('prof',pc.sort((a,b)=>b[1]-a[1]),Math.max(1,P.length));
+ bars('listings',cnt(ev.filter(e=>e.tapahtuma==='kohde-avattu'),e=>{const t=e.tiedot||{};return (t.id||'')+(t.alue?' · '+t.alue:'')+(t.hinta?' · '+t.hinta.toLocaleString('fi-FI')+' €':'')}));
+ bars('clicks',cnt(ev.filter(e=>e.tapahtuma==='klikkaus'),e=>(e.tiedot||{}).teksti||(e.tiedot||{}).id));
+ bars('links',cnt(ev.filter(e=>/linkki|portaaliin/.test(e.tapahtuma)),e=>{try{return new URL((e.tiedot||{}).linkki).hostname.replace(/^www\./,'')}catch(_){return (e.tiedot||{}).teksti}}));
+ const av=ev.filter(e=>e.tapahtuma==='avaus');bars('dev',uniq(av,e=>(e.tiedot||{}).laite,e=>e.email));
+ const brn=ua=>/Edg\//.test(ua)?'Edge':/SamsungBrowser/.test(ua)?'Samsung':/CriOS|Chrome\//.test(ua)?'Chrome':/FxiOS|Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'muu',osn=ua=>/iPhone/.test(ua)?'iOS':/iPad/.test(ua)?'iPadOS':/Mac OS/.test(ua)?'macOS':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':'muu';
+ bars('br',cnt(av,e=>{const t=e.tiedot||{};return [brn(t.ua||'')+' / '+osn(t.ua||''),'näyttö '+(t.naytto||'?')]}));
+ bars('vers',uniq(ev,e=>((e.tiedot||{}).versio||'?')+' · '+((e.tiedot||{}).palvelu||''),e=>e.email));
+ bars('ktag',uniq(ev,e=>{const l=(e.tiedot||{}).linkki;return l&&!/^https?:/.test(l)?l:null},e=>e.email));
+ bars('types',cnt(ev,e=>e.tapahtuma.replace(/^esitys-dia-.*/,'esitys-dia')));
+ $('errs').innerHTML='<tr><th>Aika</th><th>Käyttäjä</th><th>Tyyppi</th><th>Viesti</th><th>Lähde</th><th>Versio</th><th>Selain</th></tr>'+(er.length?er.slice(0,100).map(e=>`<tr><td>${fmtT(e.created_at)}</td><td>${esc(e.email)}</td><td>${esc(e.tyyppi)}</td><td>${esc(e.viesti)}</td><td>${esc((e.lahde||'')+(e.rivi?':'+e.rivi:''))}</td><td>${esc(e.versio)}</td><td>${esc(brn((e.selain||{}).ua||'')+' '+((e.selain||{}).ikkuna||''))}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">Ei virheitä valitulla ajalla.</td></tr>')}
+start();
+</script></body></html>
