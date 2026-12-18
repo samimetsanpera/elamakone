@@ -1,1 +1,1 @@
-Elämäkone – testiversio. Sivu on salattu salasanalla.
+Elämäkone – Salon versio: /salo/. Sisältö on salattu, ja kirjautuminen tehdään sähköpostikoodilla.
